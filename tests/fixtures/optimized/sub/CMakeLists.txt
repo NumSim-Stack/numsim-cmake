@@ -1,0 +1,7 @@
+project(sub LANGUAGES CXX)
+set(_before "${CMAKE_CXX_FLAGS}")
+numsim_optimization()
+if(NOT CMAKE_CXX_FLAGS STREQUAL _before)
+    message(FATAL_ERROR "numsim_optimization changed the flags of a subproject")
+endif()
+message(STATUS "SUBPROJECT_UNCHANGED")
