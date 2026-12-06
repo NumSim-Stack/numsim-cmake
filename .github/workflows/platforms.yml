@@ -23,4 +23,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build
-      - run: ctest --test-dir build --output-on-failure
+      # The Visual Studio generator is multi-config: ctest needs a configuration.
+      - run: ctest --test-dir build -C Release --output-on-failure
