@@ -40,7 +40,9 @@ add_test(NAME dependency.options
 set_tests_properties(dependency.options PROPERTIES FIXTURES_REQUIRED layout
                      PASS_REGULAR_EXPRESSION "DEPA_TESTS=OFF")
 
-# numsim_optimization: configure and build a fixture project with each setting.
+# numsim_optimization: configure and build a fixture project with each setting. The
+# fixture uses the same default compiler, which decides the expected flags.
+enable_language(CXX)
 function(optimization_case name expect)
     cmake_parse_arguments(ARG "FAILS" "FORBID" "OPTIONS" ${ARGN})
     list(JOIN ARG_OPTIONS "|" _options)
@@ -53,19 +55,35 @@ endfunction()
 # without a build type: Release (multi-config generators choose per build)
 optimization_case(default_build_type "BUILD_TYPE=(Release|multi-config)")
 optimization_case(build_type_kept "BUILD_TYPE=(Debug|multi-config)" OPTIONS -DCMAKE_BUILD_TYPE=Debug)
+# None: an explicit build without optimisation flags
+optimization_case(build_type_none_kept "BUILD_TYPE=(None|multi-config)" OPTIONS -DCMAKE_BUILD_TYPE=None)
 optimization_case(portable_adds_nothing "CXX_FLAGS=" FORBID "numsim_optimization: NUMSIM_ARCH" OPTIONS -DNUMSIM_ARCH=portable)
 optimization_case(unknown_arch_fails "expected portable, x86-64-v3 or native" FAILS OPTIONS -DNUMSIM_ARCH=avx9)
 optimization_case(subproject_unchanged "SUBPROJECT_UNCHANGED" OPTIONS -DNUMSIM_VECTORIZE_REPORT=ON -DWITH_SUBPROJECT=ON)
 string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}" _host_cpu)
 if(_host_cpu MATCHES "^(x86_64|amd64|x64)$")
-    optimization_case(x86_64_v3 "adds (-march=x86-64-v3|/arch:AVX2)" OPTIONS -DNUMSIM_ARCH=x86-64-v3)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        optimization_case(x86_64_v3 "adds /arch:AVX2 /fp:contract \\(CXX\\)" OPTIONS -DNUMSIM_ARCH=x86-64-v3)
+    else()
+        optimization_case(x86_64_v3 "adds (-march=x86-64-v3|/arch:AVX2) \\(CXX\\)" OPTIONS -DNUMSIM_ARCH=x86-64-v3)
+    endif()
 else()
     optimization_case(x86_64_v3_needs_x86 "needs an x86-64 target" FAILS OPTIONS -DNUMSIM_ARCH=x86-64-v3)
 endif()
-if(MSVC OR CMAKE_HOST_WIN32)
+if(MSVC)
     optimization_case(native_rejected_by_msvc "MSVC cannot target" FAILS OPTIONS -DNUMSIM_ARCH=native)
 else()
     optimization_case(native "adds -m(arch|cpu)=native" OPTIONS -DNUMSIM_ARCH=native)
 endif()
-optimization_case(report "adds .*(-fopt-info-vec-missed|-Rpass-missed=loop-vectorize|/Qvec-report:2)"
+optimization_case(report "adds .*(-fopt-info-vec-missed|-Rpass-missed=loop-vectorize|/Qvec-report:2) \\(CXX\\)"
                   OPTIONS -DNUMSIM_VECTORIZE_REPORT=ON)
+# C gets its own flags, chosen for the C compiler
+optimization_case(report_for_c "adds .*(-fopt-info-vec-missed|-Rpass-missed=loop-vectorize|/Qvec-report:2) \\(C\\)"
+                  OPTIONS -DNUMSIM_VECTORIZE_REPORT=ON)
+if(APPLE)
+    # a universal build has no single instruction set to tune for, but stays portable
+    optimization_case(universal_needs_portable "needs one architecture" FAILS
+                      OPTIONS -DTEST_OSX_ARCHS=arm64,x86_64 -DNUMSIM_ARCH=native)
+    optimization_case(universal_portable "BUILD_TYPE" FORBID "numsim_optimization: NUMSIM_ARCH"
+                      OPTIONS -DTEST_OSX_ARCHS=arm64,x86_64)
+endif()
