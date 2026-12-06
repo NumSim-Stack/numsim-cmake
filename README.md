@@ -11,6 +11,8 @@ Copy [`bootstrap.cmake`](bootstrap.cmake) into your project as
 
 ```cmake
 include(cmake/numsim_bootstrap.cmake)   # after project()
+include(NumSimOptimization)
+numsim_optimization()                   # before the dependencies
 include(NumSimDependency)
 include(NumSimWarnings)
 
@@ -42,6 +44,7 @@ when present, otherwise from the pinned tag (`NUMSIM_CMAKE_TAG`).
 | `NumSimGoogleTest` | `numsim_googletest()`: `GTest::gtest`, installed or fetched (v1.15.2). |
 | `NumSimTesting` | `numsim_add_test(name SOURCES … LINK … [MPI_PROCS n…] [NO_MAIN] [NO_SANITIZERS] [TSAN] [INCLUDE_DIRS …])`: the executable plus `<name>_asan` (ASan+UBSan) and optionally `<name>_tsan`, all registered with ctest (`NUMSIM_SANITIZER_TESTS`, default ON). Handles `mpiexec --oversubscribe` detection and the libtsan/ASLR workaround. |
 | `NumSimWarnings` | `numsim_target_warnings(target [WERROR])`: `-Wall -Wextra -Wpedantic -Wconversion`. |
+| `NumSimOptimization` | `numsim_optimization()`, top-level project only: `Release` when no build type is given (CMake's empty build type does not optimise, so nothing is vectorized), and `NUMSIM_ARCH` for the instruction set the compiler vectorizes for: `portable` (default; SSE2 on x86-64, NEON on ARM64, runs on every CPU), `x86-64-v3` (AVX2 and FMA; MSVC `/arch:AVX2 /fp:contract`) or `native` (the build machine only). `NUMSIM_VECTORIZE_REPORT=ON` prints the loops that were not vectorized. The flags are chosen per enabled language and go to `CMAKE_<LANG>_FLAGS`, so dependencies added afterwards get the same instruction set. `-DCMAKE_BUILD_TYPE=None` builds without optimisation flags; a macOS build for several `CMAKE_OSX_ARCHITECTURES` accepts only `portable`. |
 
 ## Conventions these modules encode
 
@@ -53,4 +56,5 @@ when present, otherwise from the pinned tag (`NUMSIM_CMAKE_TAG`).
 
 `cmake -S . -B build && ctest --test-dir build` configures a fixture
 consumer against a sibling checkout, an explicit override and a pinned
-fetch from a local git repository.
+fetch from a local git repository, and builds a fixture project with each
+`numsim_optimization` setting.
