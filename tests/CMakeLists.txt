@@ -75,10 +75,10 @@ if(MSVC)
 else()
     optimization_case(native "adds -m(arch|cpu)=native" OPTIONS -DNUMSIM_ARCH=native)
 endif()
-optimization_case(report "adds .*(-fopt-info-vec-missed|-Rpass-missed=loop-vectorize|/Qvec-report:2) \\(CXX\\)"
+optimization_case(report "adds .*(-fopt-info-vec-missed|-Rpass-missed=loop-vectorize|/Qvec-report:2).* \\(CXX\\)"
                   OPTIONS -DNUMSIM_VECTORIZE_REPORT=ON)
 # C gets its own flags, chosen for the C compiler
-optimization_case(report_for_c "adds .*(-fopt-info-vec-missed|-Rpass-missed=loop-vectorize|/Qvec-report:2) \\(C\\)"
+optimization_case(report_for_c "adds .*(-fopt-info-vec-missed|-Rpass-missed=loop-vectorize|/Qvec-report:2).* \\(C\\)"
                   OPTIONS -DNUMSIM_VECTORIZE_REPORT=ON)
 if(APPLE)
     # a universal build has no single instruction set to tune for, but stays portable
