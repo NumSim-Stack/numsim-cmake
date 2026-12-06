@@ -1,0 +1,27 @@
+name: Platforms
+# The module tests on macOS and Windows; Linux stays in the main CI workflow.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  module-tests:
+    name: module-tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos, os: macos-latest }
+          - { name: windows, os: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build
+      # The Visual Studio generator is multi-config: ctest needs a configuration.
+      - run: ctest --test-dir build -C Release --output-on-failure
