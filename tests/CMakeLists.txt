@@ -40,6 +40,17 @@ add_test(NAME dependency.options
 set_tests_properties(dependency.options PROPERTIES FIXTURES_REQUIRED layout
                      PASS_REGULAR_EXPRESSION "DEPA_TESTS=OFF")
 
+# numsim_googletest: an installed GoogleTest only on request, and only from 1.11
+function(googletest_case name expected)
+    add_test(NAME googletest.${name}
+             COMMAND ${CMAKE_COMMAND} -S ${_fixtures}/googletest/consumer
+                     -B ${CMAKE_CURRENT_BINARY_DIR}/googletest-${name}
+                     -DNUMSIM_CMAKE_MODULES=${_modules} ${ARGN})
+    set_tests_properties(googletest.${name} PROPERTIES PASS_REGULAR_EXPRESSION "GTEST=${expected}")
+endfunction()
+googletest_case(fetched_by_default "fetched v1\\.15\\.2")
+googletest_case(installed_version_floor "installed 1\\.15\\.2" -DNUMSIM_USE_INSTALLED_GTEST=ON)
+
 # numsim_optimization: configure and build a fixture project with each setting. The
 # fixture uses the same default compiler, which decides the expected flags.
 enable_language(CXX)
